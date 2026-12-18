@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}Blissful Adobe · Luxury Hotels &amp; Real-Time Room Reservations{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <span class="hero-eyebrow">Curated Hospitality · Real-Time Availability</span>
+    <h1>Find your serene stay across India's finest sanctuaries.</h1>
+    <p>
+      Search Blissful Adobe properties across coastal retreats, lakefront havelis, misty tea estates, and urban residences with transparent nightly pricing and instant double-booking protection.
+    </p>
+  </div>
+</section>
+
+<div class="container">
+  <form class="search-panel" method="get" action="{{ url_for('index') }}">
+    <div class="search-grid">
+      <div class="form-group">
+        <label for="q">Destination or Hotel Name</label>
+        <input class="form-control" id="q" name="q" list="city-suggestions" value="{{ search_q }}" placeholder="Search Goa, Udaipur, Munnar, or hotel">
+        <datalist id="city-suggestions">
+          {% for city in cities %}
+            <option value="{{ city }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="check_in">Check-in</label>
+        <input class="form-control" id="check_in" name="check_in" type="date" min="{{ today_iso }}" value="{{ check_in }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="check_out">Check-out</label>
+        <input class="form-control" id="check_out" name="check_out" type="date" min="{{ tomorrow_iso }}" value="{{ check_out }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="guests">Guests</label>
+        <select class="form-control" id="guests" name="guests">
+          {% for g_num in range(1, 9) %}
+            <option value="{{ g_num }}" {% if guests == g_num %}selected{% endif %}>{{ g_num }} Guest{{ 's' if g_num > 1 else '' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="rooms_needed">Rooms</label>
+        <select class="form-control" id="rooms_needed" name="rooms_needed">
+          {% for r_num in range(1, 5) %}
+            <option value="{{ r_num }}" {% if rooms_needed == r_num %}selected{% endif %}>{{ r_num }} Room{{ 's' if r_num > 1 else '' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button class="btn btn-primary" type="submit">Search Hotels</button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="form-group">
+        <label for="city">Location</label>
+        <select class="form-control" id="city" name="city">
+          <option value="">All Destinations</option>
+          {% for city in cities %}
+            <option value="{{ city }}" {% if city_filter|lower == city|lower %}selected{% endif %}>{{ city }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="min_price">Min Price (₹)</label>
+        <input class="form-control" id="min_price" name="min_price" type="number" min="0" step="500" value="{{ min_price }}" placeholder="Any">
+      </div>
+
+      <div class="form-group">
+        <label for="max_price">Max Price (₹)</label>
+        <input class="form-control" id="max_price" name="max_price" type="number" min="1000" step="500" value="{{ max_price }}" placeholder="Any">
+      </div>
+
+      <div class="form-group">
+        <label for="room_type">Room Category</label>
+        <select class="form-control" id="room_type" name="room_type">
+          <option value="">All Room Types</option>
+          {% for rt in room_types %}
+            <option value="{{ rt }}" {% if room_type_filter == rt %}selected{% endif %}>{{ rt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="amenity">Amenities</label>
+        <select class="form-control" id="amenity" name="amenity">
+          <option value="">All Amenities</option>
+          {% for am in amenity_options %}
+            <option value="{{ am }}" {% if amenity_filter|lower == am|lower %}selected{% endif %}>{{ am }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="sort">Sort By</label>
+        <select class="form-control" id="sort" name="sort">
+          <option value="rating_desc" {% if sort_by == 'rating_desc' %}selected{% endif %}>Top Rated</option>
+          <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Name (A–Z)</option>
+        </select>
+      </div>
+    </div>
+  </form>
+
+  {% if destinations and not has_active_filters %}
+    <div class="section-header">
+      <div>
+        <h2>Popular Destinations</h2>
+        <p class="section-subtitle">Explore curated Blissful Adobe sanctuaries by region.</p>
+      </div>
+    </div>
+
+    <div class="destinations-grid">
+      {% for dest in destinations %}
+        <a class="destination-card" href="{{ url_for('index', city=dest.city, check_in=check_in, check_out=check_out, guests=guests, rooms_needed=rooms_needed) }}">
+          <img src="{{ dest.image_url }}" alt="{{ dest.city }} Sanctuary">
+          <div class="destination-overlay">
+            <h3>{{ dest.city }}</h3>
+            <span>{{ dest.hotel_count }} propert{{ 'ies' if dest.hotel_count != 1 else 'y' }} · From ₹{{ "{:,.0f}".format(dest.min_price or 0) }}/night</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="section-header">
+    <div>
+      <h2>{% if has_active_filters %}Matching Hotel Listings{% else %}Featured Hotels{% endif %}</h2>
+      <p class="section-subtitle">
+        Live room availability for <strong>{{ check_in }}</strong> to <strong>{{ check_out }}</strong> ({{ nights }} night{{ 's' if nights != 1 else '' }}, {{ guests }} guest{{ 's' if guests != 1 else '' }}, {{ rooms_needed }} room{{ 's' if rooms_needed != 1 else '' }}).
+      </p>
+    </div>
+    {% if has_active_filters or sort_by != 'rating_desc' %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('index') }}">Reset Filters</a>
+    {% endif %}
+  </div>
+
+  {% if hotels %}
+    <div class="card-grid">
+      {% for item in hotels %}
+        {% set h = item.hotel %}
+        <article class="card">
+          <div class="card-media-wrap">
+            <img class="card-media" src="{{ h.image_url }}" alt="{{ h.name }}">
+          </div>
+          <div class="card-body">
+            <div class="card-meta-row">
+              <span><strong>{{ h.city }}</strong> · {{ h.address.split(',')[0] }}</span>
+              <span class="rating-pill">&#9733; {{ "%.1f"|format(h.rating) }} ({{ item.review_count }})</span>
+            </div>
+            <h3>{{ h.name }}</h3>
+            <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">{{ h.description }}</p>
+
+            <div class="amenity-list">
+              {% for amenity in item.amenity_list[:5] %}
+                <span class="amenity-tag">{{ amenity }}</span>
+              {% endfor %}
+            </div>
+
+            <div style="margin-top: 0.25rem;">
+              {% if item.available_count > 0 %}
+                <span class="badge badge-success">{{ item.available_count }} of {{ item.total_rooms }} rooms available</span>
+              {% else %}
+                <span class="badge badge-warning">No rooms match selected dates/filters</span>
+              {% endif %}
+            </div>
+
+            <div class="card-footer-row">
+              <div>
+                <div class="price-figure">₹{{ "{:,.0f}".format(item.starting_price) }}</div>
+                <div class="price-unit">per night (excl. {{ tax_percent }}% tax)</div>
+              </div>
+              <div class="card-actions">
+                <a class="btn btn-outline btn-sm" href="{{ url_for('hotel_detail', hotel_id=h.id, check_in=check_in, check_out=check_out, guests=guests) }}">
+                  View Details
+                </a>
+                {% if item.best_room_id %}
+                  <a class="btn btn-primary btn-sm" href="{{ url_for('book_room', room_id=item.best_room_id, check_in=check_in, check_out=check_out, guests=guests) }}">
+                    Book Now
+                  </a>
+                {% else %}
+                  <a class="btn btn-outline btn-sm" href="{{ url_for('hotel_detail', hotel_id=h.id, check_in=check_in, check_out=check_out, guests=guests) }}">
+                    Check Dates
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel" style="text-align: center; padding: 2.5rem;">
+      <h3>No matching hotels are available</h3>
+      <p style="color: var(--muted);">Try adjusting your destination, price range, room count, amenities, or check-in/check-out dates.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Reset Search &amp; View All Hotels</a>
+    </div>
+  {% endif %}
+
+  {% if testimonials %}
+    <div class="section-header" style="margin-top: 3rem;">
+      <div>
+        <h2>Guest Reviews &amp; Testimonials</h2>
+        <p class="section-subtitle">Verified feedback stored from guests across our properties.</p>
+      </div>
+    </div>
+
+    <div class="reviews-grid">
+      {% for rev in testimonials %}
+        <article class="review-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+            <span class="review-stars" aria-label="{{ rev.rating }} out of 5 stars">
+              {% for _ in range(rev.rating) %}&#9733;{% endfor %}{% for _ in range(5 - rev.rating) %}&#9734;{% endfor %}
+            </span>
+            <span class="badge badge-neutral">{{ rev.hotel_city }}</span>
+          </div>
+          <h4 style="margin: 0.1rem 0 0; font-size: 1rem;">{{ rev.title }}</h4>
+          <p style="margin: 0; color: var(--muted); font-size: 0.9rem;">"{{ rev.comment }}"</p>
+          <div style="margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--muted);">
+            <strong style="color: var(--emerald-dark);">{{ rev.guest_name }}</strong> · {{ rev.hotel_name }}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

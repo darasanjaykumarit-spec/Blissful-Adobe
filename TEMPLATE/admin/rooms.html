@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Manage Rooms &amp; Pricing · Admin · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% include "admin/_nav.html" %}
+
+  <div class="two-col-layout" style="grid-template-columns: 1fr 1.75fr; margin-top: 1rem;">
+    <form method="post" action="{{ url_for('admin_rooms') }}" class="panel" style="display: grid; gap: 0.85rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 style="margin-bottom: 0;">Add New Room</h2>
+
+      <div class="form-group">
+        <label for="hotel_id">Hotel</label>
+        <select class="form-control" id="hotel_id" name="hotel_id" required>
+          {% for h in hotels %}
+            <option value="{{ h.id }}" {% if hotel_filter == h.id %}selected{% endif %}>{{ h.name }} ({{ h.city }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="room_number">Room Number</label>
+          <input class="form-control" id="room_number" name="room_number" type="text" required placeholder="205">
+        </div>
+        <div class="form-group">
+          <label for="room_type">Room Type</label>
+          <input class="form-control" id="room_type" name="room_type" type="text" required placeholder="Deluxe King">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="price_per_night">Rate (₹ / night)</label>
+          <input class="form-control" id="price_per_night" name="price_per_night" type="number" min="500" step="100" required value="7500">
+        </div>
+        <div class="form-group">
+          <label for="capacity">Guest Capacity</label>
+          <input class="form-control" id="capacity" name="capacity" type="number" min="1" max="10" required value="2">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="bed_type">Bed Type</label>
+          <input class="form-control" id="bed_type" name="bed_type" type="text" required placeholder="King Bed">
+        </div>
+        <div class="form-group">
+          <label for="is_available">Status</label>
+          <select class="form-control" id="is_available" name="is_available">
+            <option value="1" selected>Available</option>
+            <option value="0">Maintenance</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="amenities">Room Amenities</label>
+        <input class="form-control" id="amenities" name="amenities" type="text" required placeholder="Balcony, Rain Shower, Mini Bar, Wi-Fi">
+      </div>
+
+      <div class="form-group">
+        <label for="image_url">Room Photograph</label>
+        <select class="form-control" id="image_url" name="image_url">
+          {% for path, label in image_choices %}
+            <option value="{{ path }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea class="form-control" id="description" name="description" required placeholder="Bright corner room with courtyard views..."></textarea>
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Add Room</button>
+    </form>
+
+    <div>
+      <form method="get" action="{{ url_for('admin_rooms') }}" class="panel" style="margin-bottom: 1rem; display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap;">
+        <div class="form-group" style="flex: 1.2; min-width: 170px;">
+          <label for="q">Search Rooms</label>
+          <input class="form-control" id="q" name="q" type="text" value="{{ search_q }}" placeholder="Room # or type">
+        </div>
+        <div class="form-group" style="flex: 1.2; min-width: 180px;">
+          <label for="filter_hotel">Filter by Hotel</label>
+          <select class="form-control" id="filter_hotel" name="hotel_id">
+            <option value="">All Properties</option>
+            {% for h in hotels %}
+              <option value="{{ h.id }}" {% if hotel_filter == h.id %}selected{% endif %}>{{ h.name }} ({{ h.city }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="flex: 0.9; min-width: 140px;">
+          <label for="availability">Status</label>
+          <select class="form-control" id="availability" name="availability">
+            <option value="">All</option>
+            <option value="1" {% if availability_filter == '1' %}selected{% endif %}>Available</option>
+            <option value="0" {% if availability_filter == '0' %}selected{% endif %}>Maintenance</option>
+          </select>
+        </div>
+        <button class="btn btn-outline" type="submit">Filter</button>
+        {% if hotel_filter or availability_filter or search_q %}
+          <a class="btn btn-outline" href="{{ url_for('admin_rooms') }}">Reset</a>
+        {% endif %}
+      </form>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Hotel &amp; Room</th>
+              <th>Type &amp; Capacity</th>
+              <th>Nightly Rate (₹)</th>
+              <th>Availability</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rooms %}
+              <tr>
+                <td>
+                  <strong>{{ r.hotel_name }}</strong><br>
+                  <small style="color: var(--muted);">Room {{ r.room_number }} · {{ r.hotel_city }}</small>
+                </td>
+                <td>{{ r.room_type }}<br><small style="color: var(--muted);">{{ r.bed_type }} · {{ r.capacity }} guests</small></td>
+                <td>
+                  <form method="post" action="{{ url_for('admin_update_room_price', room_id=r.id) }}" style="display: flex; gap: 0.35rem; align-items: center;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input class="form-control" name="price_per_night" type="number" min="500" step="100" value="{{ r.price_per_night|int }}" style="width: 96px; padding: 0.35rem 0.5rem; font-size: 0.85rem;" required>
+                    <button class="btn btn-gold btn-sm" type="submit">Set</button>
+                  </form>
+                </td>
+                <td>
+                  {% if r.is_available %}
+                    <span class="badge badge-success">Available</span>
+                  {% else %}
+                    <span class="badge badge-danger">Maintenance</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                    <form method="post" action="{{ url_for('admin_toggle_room', room_id=r.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-outline btn-sm" type="submit">
+                        {{ 'Set Maintenance' if r.is_available else 'Set Available' }}
+                      </button>
+                    </form>
+                    <a class="btn btn-outline btn-sm" href="{{ url_for('admin_edit_room', room_id=r.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('admin_delete_room', room_id=r.id) }}" onsubmit="return confirm('Delete Room {{ r.room_number }}?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" style="text-align: center; color: var(--muted);">No rooms found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

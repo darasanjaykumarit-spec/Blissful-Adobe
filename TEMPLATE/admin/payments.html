@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Payments Management · Admin · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% include "admin/_nav.html" %}
+
+  <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+    <div class="kpi-card kpi-card-gold">
+      <div class="kpi-label">Collected (Paid)</div>
+      <div class="kpi-value">₹{{ "{:,.2f}".format(totals.paid) }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Pending Settlement</div>
+      <div class="kpi-value">₹{{ "{:,.2f}".format(totals.pending) }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Refunded Total</div>
+      <div class="kpi-value">₹{{ "{:,.2f}".format(totals.refunded) }}</div>
+    </div>
+  </div>
+
+  <form method="get" action="{{ url_for('admin_payments') }}" class="panel" style="margin-bottom: 1.25rem; display: flex; gap: 0.85rem; align-items: end; flex-wrap: wrap;">
+    <div class="form-group" style="flex: 1.4; min-width: 210px;">
+      <label for="q">Search Transaction ID, Booking Ref, or Guest</label>
+      <input class="form-control" id="q" name="q" type="text" value="{{ search_q }}" placeholder="TXN-BA-... or BA-2026-...">
+    </div>
+    <div class="form-group" style="flex: 1; min-width: 160px;">
+      <label for="status">Payment Status</label>
+      <select class="form-control" id="status" name="status">
+        <option value="">All Statuses</option>
+        {% for ps in allowed_payment_statuses %}
+          <option value="{{ ps }}" {% if status_filter == ps %}selected{% endif %}>{{ ps }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="flex: 1; min-width: 160px;">
+      <label for="method">Method</label>
+      <select class="form-control" id="method" name="method">
+        <option value="">All Methods</option>
+        {% for pm in allowed_payment_methods %}
+          <option value="{{ pm }}" {% if method_filter == pm %}selected{% endif %}>{{ pm }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Filter</button>
+    {% if search_q or status_filter or method_filter %}
+      <a class="btn btn-outline" href="{{ url_for('admin_payments') }}">Reset</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Transaction ID</th>
+          <th>Booking</th>
+          <th>Guest</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Update</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+          <tr>
+            <td><code>{{ p.transaction_id }}</code></td>
+            <td>
+              <a href="{{ url_for('booking_receipt', booking_ref=p.booking_ref) }}"><strong>{{ p.booking_ref }}</strong></a><br>
+              <small style="color: var(--muted);">{{ p.hotel_name }} ({{ p.booking_status }})</small>
+            </td>
+            <td>
+              {{ p.guest_name }}<br>
+              <small style="color: var(--muted);">{{ p.guest_email }}</small>
+            </td>
+            <td>{{ p.payment_method }}{% if p.card_last4 %} (•••• {{ p.card_last4 }}){% endif %}</td>
+            <td><strong>₹{{ "{:,.2f}".format(p.amount) }}</strong></td>
+            <td>
+              <span class="badge {% if p.payment_status == 'Paid' %}badge-success{% elif p.payment_status == 'Refunded' %}badge-info{% elif p.payment_status == 'Cancelled' %}badge-neutral{% else %}badge-warning{% endif %}">
+                {{ p.payment_status }}
+              </span>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin_update_payment', payment_id=p.id) }}" style="display: flex; gap: 0.35rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select class="form-control" name="payment_status" style="padding: 0.35rem 0.45rem; font-size: 0.82rem;">
+                  {% for ps in allowed_payment_statuses %}
+                    <option value="{{ ps }}" {% if p.payment_status == ps %}selected{% endif %}>{{ ps }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-outline btn-sm" type="submit">Update</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align: center; color: var(--muted);">No payment records match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

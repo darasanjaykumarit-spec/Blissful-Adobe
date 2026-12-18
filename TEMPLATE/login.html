@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sign In · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container auth-wrap">
+  <div class="panel">
+    <h1>Welcome Back</h1>
+    <p style="color: var(--muted); margin-top: -0.25rem;">Sign in to manage reservations or complete your booking.</p>
+
+    <form method="post" action="{{ url_for('login') }}" style="display: grid; gap: 1rem; margin-top: 1.25rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input class="form-control" id="email" name="email" type="email" value="{{ email or '' }}" required placeholder="you@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input class="form-control" id="password" name="password" type="password" required placeholder="Enter your password">
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Sign In</button>
+    </form>
+
+    <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--muted);">
+      <div><strong>Demo Accounts:</strong></div>
+      <div>Guest: <code>guest@blissfuladobe.com</code> / <code>guest123</code></div>
+      <div>Admin: <code>admin@blissfuladobe.com</code> / <code>admin123</code></div>
+    </div>
+
+    <p style="margin-top: 1rem; font-size: 0.92rem; text-align: center;">
+      New to Blissful Adobe? <a href="{{ url_for('register') }}">Create an account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

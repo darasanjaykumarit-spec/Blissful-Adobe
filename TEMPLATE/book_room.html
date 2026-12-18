@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Complete Booking · {{ room.hotel_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="margin-top: 1.25rem;">
+    <a href="{{ url_for('hotel_detail', hotel_id=room.hotel_id, check_in=check_in, check_out=check_out, guests=guests) }}">&larr; Back to {{ room.hotel_name }}</a>
+  </div>
+
+  <div class="section-header" style="margin-top: 1rem;">
+    <div>
+      <h1>Confirm Your Reservation</h1>
+      <p class="section-subtitle">{{ room.hotel_name }} · {{ room.room_type }} (Room {{ room.room_number }})</p>
+    </div>
+  </div>
+
+  <div class="two-col-layout">
+    <form id="booking-checkout-form" data-room-id="{{ room.id }}" method="post" action="{{ url_for('book_room', room_id=room.id) }}" class="panel" style="display: grid; gap: 1.15rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div id="live-availability-status" class="alert {% if is_available %}alert-success{% else %}alert-danger{% endif %}">
+        {% if is_available %}
+          Room available for {{ nights }} night(s).
+        {% else %}
+          {{ availability_reason }}
+        {% endif %}
+      </div>
+
+      <h3 style="margin-bottom: 0;">1. Stay &amp; Guest Details</h3>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="check_in">Check-in Date</label>
+          <input class="form-control" id="check_in" name="check_in" type="date" min="{{ today_iso }}" value="{{ check_in }}" required>
+        </div>
+        <div class="form-group">
+          <label for="check_out">Check-out Date</label>
+          <input class="form-control" id="check_out" name="check_out" type="date" min="{{ tomorrow_iso }}" value="{{ check_out }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="guests">Number of Guests (Max {{ room.capacity }})</label>
+          <select class="form-control" id="guests" name="guests">
+            {% for g_num in range(1, room.capacity + 1) %}
+              <option value="{{ g_num }}" {% if guests == g_num %}selected{% endif %}>{{ g_num }} Guest{{ 's' if g_num > 1 else '' }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="contact_name">Primary Guest Name</label>
+          <input class="form-control" id="contact_name" name="contact_name" type="text" required value="{{ contact_name or current_user.full_name }}">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="contact_email">Contact Email</label>
+          <input class="form-control" id="contact_email" name="contact_email" type="email" required value="{{ contact_email or current_user.email }}">
+        </div>
+        <div class="form-group">
+          <label for="contact_phone">Contact Phone</label>
+          <input class="form-control" id="contact_phone" name="contact_phone" type="tel" required value="{{ contact_phone or current_user.phone }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="special_requests">Special Requests (Optional)</label>
+        <textarea class="form-control" id="special_requests" name="special_requests" placeholder="Early check-in, airport pickup, dietary preferences...">{{ special_requests or '' }}</textarea>
+      </div>
+
+      <h3 style="margin-bottom: 0; padding-top: 0.5rem; border-top: 1px solid var(--border);">2. Payment Method (Test Payment Mode)</h3>
+      <div class="alert alert-warning" style="margin: 0; font-size: 0.85rem;">
+        <strong>Test Payment Mode:</strong> No live payment gateway API credentials are configured. Online payment methods proceed to a clearly labelled test verification step before confirmation.
+      </div>
+
+      <div class="form-group">
+        <label for="payment_method">Payment Method</label>
+        <select class="form-control" id="payment_method" name="payment_method" required>
+          {% for pm in payment_methods %}
+            <option value="{{ pm }}" {% if selected_method == pm %}selected{% endif %}>{{ pm }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="card_fields" style="display: grid; gap: 0.9rem;">
+        <div class="form-group">
+          <label for="card_number">Test Card Number (Luhn-valid, e.g. 4242 4242 4242 4242)</label>
+          <input class="form-control" id="card_number" name="card_number" type="text" inputmode="numeric" maxlength="19" placeholder="4242 4242 4242 4242">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="card_expiry">Expiry (MM/YY)</label>
+            <input class="form-control" id="card_expiry" name="card_expiry" type="text" maxlength="5" placeholder="08/29">
+          </div>
+          <div class="form-group">
+            <label for="card_cvv">CVV</label>
+            <input class="form-control" id="card_cvv" name="card_cvv" type="password" inputmode="numeric" maxlength="4" placeholder="123">
+          </div>
+        </div>
+      </div>
+
+      <div id="upi_fields" class="form-group hidden">
+        <label for="upi_id">UPI ID</label>
+        <input class="form-control" id="upi_id" name="upi_id" type="text" placeholder="guest@okaxis">
+      </div>
+
+      <div id="netbanking_fields" class="form-group hidden">
+        <label for="netbanking_bank">Select Bank</label>
+        <select class="form-control" id="netbanking_bank" name="netbanking_bank">
+          <option value="">Choose your bank</option>
+          {% for bank in netbanking_banks %}
+            <option value="{{ bank }}" {% if selected_bank == bank %}selected{% endif %}>{{ bank }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="pay_at_hotel_note" class="alert alert-info hidden">
+        Your reservation will be held with <strong>Pending</strong> payment status until settled at the hotel front desk upon check-in.
+      </div>
+
+      <button id="confirm-booking-btn" class="btn btn-primary btn-block" type="submit" {% if not is_available %}disabled{% endif %}>
+        Proceed to Booking Confirmation
+      </button>
+    </form>
+
+    <aside class="panel">
+      <img src="{{ room.image_url }}" alt="{{ room.room_type }}" style="width: 100%; border-radius: var(--radius-sm); margin-bottom: 1rem;">
+      <h3>Price Summary</h3>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-top: -0.25rem;">{{ room.hotel_address }}</p>
+
+      <div class="summary-line">
+        <span>Room Type</span>
+        <strong>{{ room.room_type }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Nightly Rate</span>
+        <span>₹{{ "{:,.2f}".format(room.price_per_night) }}</span>
+      </div>
+      <div class="summary-line">
+        <span>Duration</span>
+        <span id="summary-nights">{{ nights }} night(s)</span>
+      </div>
+      <div class="summary-line">
+        <span>Room Subtotal</span>
+        <span id="summary-subtotal">₹{{ "{:,.2f}".format(subtotal) }}</span>
+      </div>
+      <div class="summary-line">
+        <span>Hospitality Tax ({{ tax_percent }}%)</span>
+        <span id="summary-tax">₹{{ "{:,.2f}".format(tax_amount) }}</span>
+      </div>
+      <div class="summary-line summary-total">
+        <span>Total Payable</span>
+        <span id="summary-total">₹{{ "{:,.2f}".format(total_amount) }}</span>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Create Account · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container auth-wrap">
+  <div class="panel">
+    <h1>Create Guest Account</h1>
+    <p style="color: var(--muted); margin-top: -0.25rem;">Register once to book rooms, view payment receipts, and manage stays online.</p>
+
+    <form method="post" action="{{ url_for('register') }}" style="display: grid; gap: 1rem; margin-top: 1.25rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input class="form-control" id="full_name" name="full_name" type="text" value="{{ full_name or '' }}" required placeholder="Priya Sharma">
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input class="form-control" id="email" name="email" type="email" value="{{ email or '' }}" required placeholder="priya@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <input class="form-control" id="phone" name="phone" type="tel" value="{{ phone or '' }}" required placeholder="+91 98111 44556">
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input class="form-control" id="password" name="password" type="password" minlength="6" required>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password">Confirm Password</label>
+          <input class="form-control" id="confirm_password" name="confirm_password" type="password" minlength="6" required>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Register &amp; Continue</button>
+    </form>
+
+    <p style="margin-top: 1rem; font-size: 0.92rem; text-align: center;">
+      Already registered? <a href="{{ url_for('login') }}">Sign in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

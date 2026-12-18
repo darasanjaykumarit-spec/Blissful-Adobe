@@ -1,0 +1,15 @@
+<div class="section-header" style="margin-bottom: 0.75rem;">
+  <div>
+    <h1>Administrator Portal</h1>
+    <p class="section-subtitle">Manage Blissful Adobe properties, rooms, prices, customers, reservations, and verified payment records.</p>
+  </div>
+</div>
+
+<nav class="admin-nav">
+  <a class="btn btn-sm {% if request.endpoint == 'admin_dashboard' %}btn-primary{% else %}btn-outline{% endif %}" href="{{ url_for('admin_dashboard') }}">Overview</a>
+  <a class="btn btn-sm {% if request.endpoint in ('admin_hotels', 'admin_edit_hotel') %}btn-primary{% else %}btn-outline{% endif %}" href="{{ url_for('admin_hotels') }}">Hotels</a>
+  <a class="btn btn-sm {% if request.endpoint in ('admin_rooms', 'admin_edit_room') %}btn-primary{% else %}btn-outline{% endif %}" href="{{ url_for('admin_rooms') }}">Rooms &amp; Pricing</a>
+  <a class="btn btn-sm {% if request.endpoint == 'admin_bookings' %}btn-primary{% else %}btn-outline{% endif %}" href="{{ url_for('admin_bookings') }}">Bookings</a>
+  <a class="btn btn-sm {% if request.endpoint == 'admin_payments' %}btn-primary{% else %}btn-outline{% endif %}" href="{{ url_for('admin_payments') }}">Payments</a>
+  <a class="btn btn-sm {% if request.endpoint == 'admin_customers' %}btn-primary{% else %}btn-outline{% endif %}" href="{{ url_for('admin_customers') }}">Customers</a>
+</nav>

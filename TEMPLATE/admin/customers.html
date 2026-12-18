@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Customers · Admin · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% include "admin/_nav.html" %}
+
+  <form method="get" action="{{ url_for('admin_customers') }}" class="panel" style="margin-bottom: 1.25rem; display: flex; gap: 0.85rem; align-items: end; flex-wrap: wrap;">
+    <div class="form-group" style="flex: 1.5; min-width: 220px;">
+      <label for="q">Search Customers</label>
+      <input class="form-control" id="q" name="q" type="text" value="{{ search_q }}" placeholder="Customer name, email, or phone">
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+    {% if search_q %}
+      <a class="btn btn-outline" href="{{ url_for('admin_customers') }}">Reset</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Registered</th>
+          <th>Total Bookings</th>
+          <th>Confirmed Spend</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+          <tr>
+            <td><strong>{{ c.full_name }}</strong></td>
+            <td>{{ c.email }}</td>
+            <td>{{ c.phone }}</td>
+            <td>{{ c.created_at[:10] if c.created_at else '' }}</td>
+            <td>{{ c.booking_count }}</td>
+            <td><strong>₹{{ "{:,.2f}".format(c.total_spent) }}</strong></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align: center; color: var(--muted);">No customers match your search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

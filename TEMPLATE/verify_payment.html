@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Test Payment Verification · {{ booking.booking_ref }} · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container auth-wrap" style="max-width: 560px;">
+  <div class="panel">
+    <span class="badge badge-warning" style="margin-bottom: 0.75rem;">Test Payment Mode · Sandbox Verification</span>
+    <h1>Verify Test Payment</h1>
+    <p style="color: var(--muted); margin-top: -0.2rem;">
+      No live payment gateway API is configured. Confirm this test payment to finalize reservation <strong>{{ booking.booking_ref }}</strong>. No real card or bank account is charged.
+    </p>
+
+    <div style="background: var(--bg-ivory); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; margin: 1rem 0;">
+      <div class="summary-line"><span>Property</span><strong>{{ booking.hotel_name }}</strong></div>
+      <div class="summary-line"><span>Room &amp; Dates</span><span>{{ booking.room_type }} · {{ booking.check_in }} &rarr; {{ booking.check_out }}</span></div>
+      <div class="summary-line"><span>Method</span><span>{{ booking.payment_method }}{% if booking.card_last4 %} (•••• {{ booking.card_last4 }}){% endif %}</span></div>
+      <div class="summary-line"><span>Transaction ID</span><code>{{ booking.transaction_id }}</code></div>
+      <div class="summary-line summary-total"><span>Amount Due</span><span>₹{{ "{:,.2f}".format(booking.total_amount) }}</span></div>
+    </div>
+
+    <div class="alert alert-info" style="margin-bottom: 1rem;">
+      Test Verification Code: <strong style="font-size: 1.1rem; letter-spacing: 2px;">{{ demo_otp }}</strong>
+    </div>
+
+    <form method="post" action="{{ url_for('verify_payment', booking_ref=booking.booking_ref) }}" style="display: grid; gap: 1rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="verify">
+
+      <div class="form-group">
+        <label for="otp_code">Enter 6-Digit Test Verification Code</label>
+        <input class="form-control" id="otp_code" name="otp_code" type="text" inputmode="numeric" maxlength="6" required placeholder="Enter code shown above">
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Confirm Test Payment &amp; Booking</button>
+    </form>
+
+    <form method="post" action="{{ url_for('verify_payment', booking_ref=booking.booking_ref) }}" style="margin-top: 0.75rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="abort">
+      <button class="btn btn-outline btn-block" type="submit">Cancel Payment &amp; Release Room</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

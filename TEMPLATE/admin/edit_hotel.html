@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Edit Hotel · Admin · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 680px;">
+  {% include "admin/_nav.html" %}
+
+  <form method="post" action="{{ url_for('admin_edit_hotel', hotel_id=hotel.id) }}" class="panel" style="display: grid; gap: 1rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 style="margin-bottom: 0;">Edit {{ hotel.name }}</h2>
+
+    <div class="form-group">
+      <label for="name">Hotel Name</label>
+      <input class="form-control" id="name" name="name" type="text" value="{{ hotel.name }}" required>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="city">City</label>
+        <input class="form-control" id="city" name="city" type="text" value="{{ hotel.city }}" required>
+      </div>
+      <div class="form-group">
+        <label for="rating">Rating (1-5)</label>
+        <input class="form-control" id="rating" name="rating" type="number" step="0.1" min="1" max="5" value="{{ hotel.rating }}" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="address">Street Address</label>
+      <input class="form-control" id="address" name="address" type="text" value="{{ hotel.address }}" required>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="checkin_time">Check-in Time</label>
+        <input class="form-control" id="checkin_time" name="checkin_time" type="text" value="{{ hotel.checkin_time }}" required>
+      </div>
+      <div class="form-group">
+        <label for="checkout_time">Check-out Time</label>
+        <input class="form-control" id="checkout_time" name="checkout_time" type="text" value="{{ hotel.checkout_time }}" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="amenities">Amenities (comma-separated)</label>
+      <input class="form-control" id="amenities" name="amenities" type="text" value="{{ hotel.amenities }}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="image_url">Property Photograph</label>
+      <select class="form-control" id="image_url" name="image_url">
+        {% for path, label in image_choices %}
+          <option value="{{ path }}" {% if hotel.image_url == path %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="policies">Check-in &amp; Cancellation Policies</label>
+      <input class="form-control" id="policies" name="policies" type="text" value="{{ hotel.policies }}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description</label>
+      <textarea class="form-control" id="description" name="description" required>{{ hotel.description }}</textarea>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem;">
+      <button class="btn btn-primary" type="submit">Save Changes</button>
+      <a class="btn btn-outline" href="{{ url_for('admin_hotels') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

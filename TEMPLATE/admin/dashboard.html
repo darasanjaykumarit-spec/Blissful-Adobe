@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% include "admin/_nav.html" %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Hotels</div>
+      <div class="kpi-value">{{ stats.total_hotels }}</div>
+      <div class="kpi-sub">Active properties</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Rooms</div>
+      <div class="kpi-value">{{ stats.total_rooms }}</div>
+      <div class="kpi-sub">{{ stats.operational_rooms }} operational</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Available Rooms</div>
+      <div class="kpi-value">{{ stats.available_rooms }}</div>
+      <div class="kpi-sub">Open today ({{ today_iso }})</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Occupied Rooms</div>
+      <div class="kpi-value">{{ stats.occupied_rooms }}</div>
+      <div class="kpi-sub">Active stays today</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Bookings</div>
+      <div class="kpi-value">{{ stats.total_bookings }}</div>
+      <div class="kpi-sub">{{ stats.active_bookings }} active reservations</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-value">{{ stats.total_customers }}</div>
+      <div class="kpi-sub"><a href="{{ url_for('admin_customers') }}">View customers &rarr;</a></div>
+    </div>
+    <div class="kpi-card kpi-card-gold">
+      <div class="kpi-label">Confirmed Revenue</div>
+      <div class="kpi-value">₹{{ "{:,.2f}".format(stats.confirmed_revenue) }}</div>
+      <div class="kpi-sub">Confirmed / Checked-In / Completed</div>
+    </div>
+    <div class="kpi-card kpi-card-gold">
+      <div class="kpi-label">Collected Payments</div>
+      <div class="kpi-value">₹{{ "{:,.2f}".format(stats.collected_revenue) }}</div>
+      <div class="kpi-sub">Pending: ₹{{ "{:,.2f}".format(stats.pending_revenue) }}</div>
+    </div>
+  </div>
+
+  <div class="section-header" style="margin-top: 1.5rem;">
+    <div>
+      <h2>Recent Reservations</h2>
+      <p class="section-subtitle">Calculated directly from live bookings and payments database records.</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin_bookings') }}">Manage Bookings</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin_payments') }}">Manage Payments</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Guest</th>
+          <th>Hotel &amp; Room</th>
+          <th>Stay Dates</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Payment</th>
+          <th>Receipt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bookings %}
+          <tr>
+            <td><code>{{ b.booking_ref }}</code></td>
+            <td>{{ b.guest_name }}</td>
+            <td>{{ b.hotel_name }}<br><small style="color: var(--muted);">Room {{ b.room_number }} · {{ b.room_type }}</small></td>
+            <td>{{ b.check_in }} &rarr; {{ b.check_out }}</td>
+            <td><strong>₹{{ "{:,.2f}".format(b.total_amount) }}</strong></td>
+            <td>
+              <span class="badge {% if b.status in ('Confirmed', 'Completed') %}badge-success{% elif b.status == 'Cancelled' %}badge-danger{% elif b.status == 'Checked-In' %}badge-info{% else %}badge-warning{% endif %}">
+                {{ b.status }}
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if b.payment_status == 'Paid' %}badge-success{% elif b.payment_status == 'Refunded' %}badge-info{% elif b.payment_status == 'Cancelled' %}badge-neutral{% else %}badge-warning{% endif %}">
+                {{ b.payment_status or 'Pending' }}
+              </span>
+            </td>
+            <td><a class="btn btn-outline btn-sm" href="{{ url_for('booking_receipt', booking_ref=b.booking_ref) }}">View</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" style="text-align: center; color: var(--muted);">No reservations recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

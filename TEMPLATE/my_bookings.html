@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}My Bookings · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="section-header">
+    <div>
+      <h1>My Bookings</h1>
+      <p class="section-subtitle">View your reservation history, complete pending payments, print receipts, or cancel eligible stays.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Book Another Stay</a>
+  </div>
+
+  {% if bookings %}
+    <div style="display: grid; gap: 1rem;">
+      {% for b in bookings %}
+        <article class="panel booking-card-row">
+          <img class="booking-card-thumb" src="{{ b.hotel_image }}" alt="{{ b.hotel_name }}">
+
+          <div>
+            <div style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.35rem;">
+              <code>{{ b.booking_ref }}</code>
+              <span class="badge {% if b.status == 'Confirmed' or b.status == 'Completed' %}badge-success{% elif b.status == 'Cancelled' %}badge-danger{% elif b.status == 'Checked-In' %}badge-info{% else %}badge-warning{% endif %}">
+                {{ b.status }}
+              </span>
+              <span class="badge {% if b.payment_status == 'Paid' %}badge-success{% elif b.payment_status == 'Refunded' %}badge-info{% elif b.payment_status == 'Cancelled' %}badge-neutral{% else %}badge-warning{% endif %}">
+                {{ b.payment_method }} · {{ b.payment_status }}
+              </span>
+            </div>
+            <h3 style="margin-bottom: 0.25rem;">{{ b.hotel_name }} ({{ b.hotel_city }})</h3>
+            <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">
+              {{ b.room_type }} · Room {{ b.room_number }} · <strong>{{ b.check_in }}</strong> to <strong>{{ b.check_out }}</strong> ({{ b.nights }} night{{ 's' if b.nights != 1 else '' }}, {{ b.guests }} guest{{ 's' if b.guests != 1 else '' }})
+            </p>
+          </div>
+
+          <div class="booking-card-actions">
+            <div class="price-figure">₹{{ "{:,.2f}".format(b.total_amount) }}</div>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+              {% if b.payment_status == 'Pending' and b.status == 'Pending' and b.payment_method != 'Pay at Hotel' %}
+                <a class="btn btn-primary btn-sm" href="{{ url_for('verify_payment', booking_ref=b.booking_ref) }}">Verify Payment</a>
+              {% endif %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('booking_receipt', booking_ref=b.booking_ref) }}">View Receipt</a>
+              {% if b.status in ('Pending', 'Confirmed') %}
+                <form method="post" action="{{ url_for('cancel_booking', booking_ref=b.booking_ref) }}" onsubmit="return confirm('Cancel booking {{ b.booking_ref }}?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel" style="text-align: center; padding: 3rem 1.5rem;">
+      <h3>You have no bookings yet</h3>
+      <p style="color: var(--muted); max-width: 440px; margin: 0.4rem auto 1.25rem;">
+        Explore our curated hotels across Goa, Udaipur, Munnar, and Bengaluru to check live room availability and reserve your stay.
+      </p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Explore Hotels</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

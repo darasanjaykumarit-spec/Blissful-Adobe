@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ booking.booking_ref }} · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 840px; margin-top: 2rem;">
+  <div class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem;">
+      <div>
+        <span style="text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1.5px; color: var(--muted); font-weight: 700;">Reservation Receipt</span>
+        <h1 style="margin: 0.2rem 0;">{{ booking.booking_ref }}</h1>
+        <p style="margin: 0; color: var(--muted);">{{ booking.hotel_name }} · {{ booking.hotel_city }}</p>
+      </div>
+      <div style="text-align: right;">
+        <span class="badge {% if booking.status == 'Confirmed' or booking.status == 'Completed' %}badge-success{% elif booking.status == 'Cancelled' %}badge-danger{% elif booking.status == 'Checked-In' %}badge-info{% else %}badge-warning{% endif %}">
+          Booking: {{ booking.status }}
+        </span>
+        <br>
+        <span class="badge {% if booking.payment_status == 'Paid' %}badge-success{% elif booking.payment_status == 'Refunded' %}badge-info{% elif booking.payment_status == 'Cancelled' %}badge-neutral{% else %}badge-warning{% endif %}" style="margin-top: 0.4rem;">
+          Payment: {{ booking.payment_status or 'Pending' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="form-grid-2" style="margin-top: 1.25rem; gap: 1.5rem;">
+      <div>
+        <h3>Guest &amp; Stay Details</h3>
+        <div class="summary-line"><span>Guest</span><strong>{{ booking.guest_name }}</strong></div>
+        <div class="summary-line"><span>Email</span><span>{{ booking.guest_email }}</span></div>
+        <div class="summary-line"><span>Phone</span><span>{{ booking.guest_phone }}</span></div>
+        <div class="summary-line"><span>Room</span><span>{{ booking.room_type }} (Room {{ booking.room_number }})</span></div>
+        <div class="summary-line"><span>Check-in</span><strong>{{ booking.check_in }} (from {{ booking.checkin_time or '2:00 PM' }})</strong></div>
+        <div class="summary-line"><span>Check-out</span><strong>{{ booking.check_out }} (by {{ booking.checkout_time or '11:00 AM' }})</strong></div>
+        <div class="summary-line"><span>Guests / Nights</span><span>{{ booking.guests }} guest(s) · {{ booking.nights }} night(s)</span></div>
+      </div>
+
+      <div>
+        <h3>Payment Breakdown</h3>
+        <div class="summary-line"><span>Method</span><span>{{ booking.payment_method or 'N/A' }}{% if booking.card_last4 %} (•••• {{ booking.card_last4 }}){% endif %}</span></div>
+        <div class="summary-line"><span>Transaction ID</span><code>{{ booking.transaction_id or 'N/A' }}</code></div>
+        <div class="summary-line"><span>Room Subtotal</span><span>₹{{ "{:,.2f}".format(booking.subtotal) }}</span></div>
+        <div class="summary-line"><span>Taxes ({{ tax_percent }}%)</span><span>₹{{ "{:,.2f}".format(booking.tax_amount) }}</span></div>
+        <div class="summary-line summary-total"><span>Total Amount</span><span>₹{{ "{:,.2f}".format(booking.total_amount) }}</span></div>
+        {% if booking.special_requests %}
+          <p style="margin-top: 0.85rem; font-size: 0.88rem; color: var(--muted);">
+            <strong>Special Requests:</strong> {{ booking.special_requests }}
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="no-print" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+      <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+        <a class="btn btn-outline" href="{{ url_for('my_bookings') }}">My Bookings</a>
+        {% if booking.payment_status == 'Pending' and booking.status == 'Pending' and booking.payment_method != 'Pay at Hotel' %}
+          <a class="btn btn-primary" href="{{ url_for('verify_payment', booking_ref=booking.booking_ref) }}">Verify Payment</a>
+        {% endif %}
+        <button class="btn btn-gold" type="button" onclick="window.print()">Print Receipt</button>
+      </div>
+
+      {% if booking.status in ('Pending', 'Confirmed') %}
+        <form method="post" action="{{ url_for('cancel_booking', booking_ref=booking.booking_ref) }}" onsubmit="return confirm('Cancel reservation {{ booking.booking_ref }}?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger" type="submit">Cancel Reservation</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

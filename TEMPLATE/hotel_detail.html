@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{{ hotel.name }} · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="margin-top: 1.25rem;">
+    <a href="{{ url_for('index', check_in=check_in, check_out=check_out, guests=guests) }}">&larr; Back to all hotels</a>
+  </div>
+
+  <section class="hotel-banner">
+    <div class="gallery-wrap">
+      <img id="hotel-gallery-main" class="gallery-main" src="{{ gallery_images[0].image_url }}" alt="{{ hotel.name }}">
+      <div id="hotel-gallery-caption" style="padding: 0.5rem 0.75rem; font-size: 0.8rem; color: var(--muted); background: var(--bg-ivory); border-top: 1px solid var(--border);">
+        {{ gallery_images[0].caption }}
+      </div>
+      {% if gallery_images|length > 1 %}
+        <div class="gallery-thumbs">
+          {% for img in gallery_images[:4] %}
+            <button
+              type="button"
+              class="gallery-thumb {% if loop.first %}active{% endif %}"
+              data-src="{{ img.image_url }}"
+              data-caption="{{ img.caption }}"
+              aria-label="View {{ img.caption }}"
+            >
+              <img src="{{ img.image_url }}" alt="{{ img.caption }}">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="hotel-banner-content">
+      <div class="card-meta-row">
+        <span><strong>{{ hotel.city }}</strong> · {{ hotel.address }}</span>
+        <span class="rating-pill">&#9733; {{ "%.1f"|format(hotel.rating) }} ({{ reviews|length }} review{{ 's' if reviews|length != 1 else '' }})</span>
+      </div>
+      <h1>{{ hotel.name }}</h1>
+      <p style="margin: 0; color: var(--muted);">{{ hotel.description }}</p>
+
+      <div class="amenity-list" style="margin-top: 0.35rem;">
+        {% for amenity in hotel_amenities %}
+          <span class="amenity-tag">{{ amenity }}</span>
+        {% endfor %}
+      </div>
+
+      <form method="get" action="{{ url_for('hotel_detail', hotel_id=hotel.id) }}" class="hotel-date-bar">
+        <div class="form-group">
+          <label for="check_in">Check-in</label>
+          <input class="form-control" id="check_in" name="check_in" type="date" min="{{ today_iso }}" value="{{ check_in }}" required>
+        </div>
+        <div class="form-group">
+          <label for="check_out">Check-out</label>
+          <input class="form-control" id="check_out" name="check_out" type="date" min="{{ tomorrow_iso }}" value="{{ check_out }}" required>
+        </div>
+        <div class="form-group">
+          <label for="guests">Guests</label>
+          <select class="form-control" id="guests" name="guests">
+            {% for g_num in range(1, 7) %}
+              <option value="{{ g_num }}" {% if guests == g_num %}selected{% endif %}>{{ g_num }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-outline" type="submit">Update Dates</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="policy-grid">
+    <div class="policy-box">
+      <strong>Check-in Time</strong>
+      <span>From {{ hotel.checkin_time }}</span>
+    </div>
+    <div class="policy-box">
+      <strong>Check-out Time</strong>
+      <span>Until {{ hotel.checkout_time }}</span>
+    </div>
+    <div class="policy-box">
+      <strong>Property Policies</strong>
+      <span>{{ hotel.policies }}</span>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <div>
+      <h2>Rooms &amp; Suites ({{ available_rooms_count }} Available)</h2>
+      <p class="section-subtitle">Real-time rates and availability for {{ nights }} night{{ 's' if nights != 1 else '' }} ({{ check_in }} to {{ check_out }}).</p>
+    </div>
+  </div>
+
+  <div style="display: grid; gap: 1.25rem;">
+    {% for item in rooms %}
+      {% set r = item.room %}
+      <article class="room-row">
+        <img src="{{ r.image_url }}" alt="{{ r.room_type }}">
+        <div class="room-row-info">
+          <div class="card-meta-row">
+            <span>Room {{ r.room_number }} · {{ r.bed_type }} · Up to {{ r.capacity }} guests</span>
+            {% if item.is_available and item.capacity_ok %}
+              <span class="badge badge-success">Available</span>
+            {% elif not item.is_available %}
+              <span class="badge badge-danger">{{ item.availability_reason }}</span>
+            {% else %}
+              <span class="badge badge-warning">Max {{ r.capacity }} guests</span>
+            {% endif %}
+          </div>
+
+          <h3>{{ r.room_type }}</h3>
+          <p style="margin: 0; color: var(--muted); font-size: 0.93rem;">{{ r.description }}</p>
+
+          <div class="amenity-list" style="margin-top: auto;">
+            {% for am in item.amenities %}
+              <span class="amenity-tag">{{ am }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="room-row-cta">
+          <div>
+            <div class="price-figure">₹{{ "{:,.0f}".format(r.price_per_night) }} <span class="price-unit">/ night</span></div>
+            <div style="font-size: 0.84rem; color: var(--muted); margin-top: 0.3rem;">
+              {{ nights }} night(s): ₹{{ "{:,.2f}".format(item.subtotal) }}<br>
+              Taxes ({{ tax_percent }}%): ₹{{ "{:,.2f}".format(item.tax_amount) }}<br>
+              <strong style="color: var(--emerald-dark);">Total: ₹{{ "{:,.2f}".format(item.total_amount) }}</strong>
+            </div>
+          </div>
+
+          {% if item.is_available and item.capacity_ok %}
+            <a class="btn btn-primary btn-block" href="{{ url_for('book_room', room_id=r.id, check_in=check_in, check_out=check_out, guests=guests) }}">
+              Book Now
+            </a>
+          {% else %}
+            <button class="btn btn-outline btn-block" disabled style="opacity: 0.55; cursor: not-allowed;">
+              Unavailable
+            </button>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  <div class="section-header" style="margin-top: 3rem;">
+    <div>
+      <h2>Guest Ratings &amp; Reviews</h2>
+      <p class="section-subtitle">Rated &#9733; {{ "%.1f"|format(hotel.rating) }} across {{ reviews|length }} verified guest review{{ 's' if reviews|length != 1 else '' }}.</p>
+    </div>
+  </div>
+
+  <div class="two-col-layout" style="margin-top: 0;">
+    <div style="display: grid; gap: 1rem;">
+      {% for rev in reviews %}
+        <article class="review-card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="review-stars">
+              {% for _ in range(rev.rating) %}&#9733;{% endfor %}{% for _ in range(5 - rev.rating) %}&#9734;{% endfor %}
+            </span>
+            <small style="color: var(--muted);">{{ rev.guest_name }}</small>
+          </div>
+          <h4 style="margin: 0;">{{ rev.title }}</h4>
+          <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">{{ rev.comment }}</p>
+        </article>
+      {% else %}
+        <div class="panel" style="color: var(--muted);">No reviews yet for this property. Be the first to share your experience!</div>
+      {% endfor %}
+    </div>
+
+    <div class="panel">
+      <h3>Leave a Review</h3>
+      {% if current_user %}
+        <form method="post" action="{{ url_for('submit_hotel_review', hotel_id=hotel.id) }}" style="display: grid; gap: 0.85rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label for="rating">Rating</label>
+            <select class="form-control" id="rating" name="rating" required>
+              <option value="5">5 Stars — Exceptional</option>
+              <option value="4">4 Stars — Very Good</option>
+              <option value="3">3 Stars — Good</option>
+              <option value="2">2 Stars — Fair</option>
+              <option value="1">1 Star — Needs Improvement</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="title">Headline</label>
+            <input class="form-control" id="title" name="title" type="text" required minlength="3" maxlength="120" placeholder="Memorable stay by the water">
+          </div>
+          <div class="form-group">
+            <label for="comment">Your Feedback</label>
+            <textarea class="form-control" id="comment" name="comment" required minlength="10" maxlength="600" placeholder="Share details about the room, amenities, and hospitality..."></textarea>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Submit Review</button>
+        </form>
+      {% else %}
+        <p style="color: var(--muted); margin-bottom: 1rem;">Sign in to share your verified stay review.</p>
+        <a class="btn btn-outline btn-block" href="{{ url_for('login', next=url_for('hotel_detail', hotel_id=hotel.id)) }}">Sign In to Review</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

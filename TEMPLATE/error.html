@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · {{ title }} · Blissful Adobe{% endblock %}
+
+{% block content %}
+<div class="container auth-wrap" style="max-width: 540px; text-align: center;">
+  <div class="panel" style="padding: 2.5rem;">
+    <span class="badge badge-warning" style="margin-bottom: 0.75rem;">Error {{ code }}</span>
+    <h1>{{ title }}</h1>
+    <p style="color: var(--muted); margin-bottom: 1.5rem;">{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Return to Homepage</a>
+  </div>
+</div>
+{% endblock %}
